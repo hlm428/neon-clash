@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON CLASH — Two-Player Fighting Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #070510; min-height: 100%; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+  }
+  .stage {
+    position: relative;
+    width: 960px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 42px rgba(139, 92, 246, 0.45), 0 0 90px rgba(34, 211, 238, 0.22);
+    background: #0d0618;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+    background: rgba(7, 5, 16, 0.55);
+  }
+  .hidden { display: none !important; }
+  .logo {
+    font-size: 72px; font-weight: 900; line-height: 0.95; letter-spacing: 4px;
+    background: linear-gradient(180deg, #f5f3ff 20%, #22d3ee 55%, #a855f7 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.8));
+  }
+  .tagline { margin-top: 12px; font-size: 14px; letter-spacing: 2px; color: #cbd5e1; }
+  .mode-row { display: flex; gap: 16px; margin-top: 26px; }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 12px;
+    font-weight: 800; letter-spacing: 1px;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #22d3ee, #0891b2);
+    color: #04121a; font-size: 20px; padding: 14px 30px;
+    box-shadow: 0 6px 24px rgba(34, 211, 238, 0.45);
+  }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.08); color: #e2e8f0;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    font-size: 20px; padding: 14px 30px;
+  }
+  button:hover { filter: brightness(1.15); }
+  .keys-hint { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+  .cards { display: flex; gap: 16px; margin-top: 24px; }
+  .card {
+    width: 300px; text-align: left; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 14px 18px;
+  }
+  .card h3 { font-size: 15px; margin-bottom: 8px; }
+  .card h3 .p1 { color: #22d3ee; }
+  .card h3 .p2 { color: #fb923c; }
+  .card p { font-size: 13px; line-height: 1.7; color: #cbd5e1; }
+  .card p b { color: #f8fafc; }
+  .tips { margin-top: 18px; font-size: 13px; color: #fbbf24; }
+  .foot { margin-top: 14px; font-size: 11px; letter-spacing: 2px; color: #64748b; }
+  #endTitle {
+    font-size: 64px; font-weight: 900; letter-spacing: 3px;
+    filter: drop-shadow(0 0 22px rgba(34, 211, 238, 0.7));
+  }
+  #endScore { font-size: 34px; font-weight: 800; color: #fde047; margin-top: 6px; }
+  #pauseTitle { font-size: 56px; font-weight: 900; letter-spacing: 6px; color: #f8fafc; }
+  .pause-sub { margin-top: 10px; font-size: 15px; color: #cbd5e1; }
+  kbd {
+    background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 5px; padding: 1px 7px; font-family: inherit; font-size: 12px;
+  }
+  /* Mute button: bottom-right of the stage, clear of the HUD health bars. */
+  #muteBtn {
+    position: absolute; right: 12px; bottom: 12px; z-index: 5;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: rgba(11, 7, 20, 0.75); color: #f8fafc; font-size: 19px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #muteBtn.muted { opacity: 0.55; }
+  .credit { margin-top: 12px; font-size: 12px; color: #64748b; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="game" width="1920" height="1080"></canvas>
+
+    <div class="overlay" id="title">
+      <div class="logo">NEON<br>CLASH</div>
+      <div class="tagline">A TWO-PLAYER ARCADE FIGHTING GAME — FIRST TO WIN 2 ROUNDS TAKES THE MATCH</div>
+      <div class="mode-row">
+        <button class="btn-primary" id="btn2p">2 PLAYERS — VS</button>
+        <button class="btn-secondary" id="btnCPU">1 PLAYER — VS CPU</button>
+      </div>
+      <div class="keys-hint">Press <kbd>Enter</kbd> for 2 players · <kbd>C</kbd> for vs CPU</div>
+      <div class="cards">
+        <div class="card">
+          <h3><span class="p1">P1 · VOLT</span></h3>
+          <p><b>A / D</b> move · <b>W</b> jump · <b>S</b> block<br>
+          <b>F</b> punch · <b>G</b> kick · <b>R</b> fireball</p>
+        </div>
+        <div class="card">
+          <h3><span class="p2">P2 · EMBER</span></h3>
+          <p><b>← / →</b> move · <b>↑</b> jump · <b>↓</b> block<br>
+          <b>,</b> punch · <b>.</b> kick · <b>/</b> fireball</p>
+        </div>
+      </div>
+      <div class="tips">Hold block to chip only 1 damage · Fireballs have a 1s cooldown · A full meter turns your next fireball into a MEGA BLAST</div>
+      <div class="foot">STATIC HTML5 GAME · NO DOWNLOADS · NO SIGN-UP</div>
+    </div>
+
+    <div class="overlay hidden" id="end">
+      <div id="endTitle">VOLT WINS!</div>
+      <div id="endScore">2 — 0</div>
+      <div class="mode-row">
+        <button class="btn-primary" id="btnRematch">REMATCH <kbd>R</kbd></button>
+        <button class="btn-secondary" id="btnMenu">MAIN MENU <kbd>Esc</kbd></button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pause">
+      <div id="pauseTitle">PAUSED</div>
+      <div class="pause-sub">Press <kbd>P</kbd> to resume · <kbd>Esc</kbd> for main menu</div>
+    </div>
+
+    <button id="muteBtn" title="Mute (M)" aria-label="Mute">🔊</button>
+  </div>
+  <div class="credit">NEON CLASH · VOLT vs EMBER · P pause · M mute</div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
